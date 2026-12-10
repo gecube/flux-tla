@@ -1,0 +1,131 @@
+diff --git a/ssa/manager_delete.go b/ssa/manager_delete.go
+index 2cd74e4..d59d5ff 100644
+--- a/ssa/manager_delete.go
++++ b/ssa/manager_delete.go
+@@ -27,6 +27,7 @@ import (
+ 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+ 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
+ 	"k8s.io/apimachinery/pkg/labels"
++	"k8s.io/client-go/util/retry"
+ 	"sigs.k8s.io/controller-runtime/pkg/client"
+ 
+ 	"github.com/fluxcd/pkg/ssa/utils"
+@@ -62,7 +63,19 @@ func DefaultDeleteOptions() DeleteOptions {
+ }
+ 
+ // Delete deletes the given object (not found errors are ignored).
++// The DELETE is sent with the UID and resourceVersion that the label checks
++// saw. If the object changed in between, the checks run again.
+ func (m *ResourceManager) Delete(ctx context.Context, object *unstructured.Unstructured, opts DeleteOptions) (*ChangeSetEntry, error) {
++	var entry *ChangeSetEntry
++	err := retry.RetryOnConflict(retry.DefaultRetry, func() error {
++		var err error
++		entry, err = m.delete(ctx, object, opts)
++		return err
++	})
++	return entry, err
++}
++
++func (m *ResourceManager) delete(ctx context.Context, object *unstructured.Unstructured, opts DeleteOptions) (*ChangeSetEntry, error) {
+ 
+ 	existingObject := &unstructured.Unstructured{}
+ 	existingObject.SetGroupVersionKind(object.GroupVersionKind())
+@@ -89,7 +102,14 @@ func (m *ResourceManager) Delete(ctx context.Context, object *unstructured.Unstr
+ 		return m.changeSetEntry(object, SkippedAction), nil
+ 	}
+ 
+-	if err := m.client.Delete(ctx, existingObject, client.PropagationPolicy(opts.PropagationPolicy)); err != nil {
++	uid := existingObject.GetUID()
++	rv := existingObject.GetResourceVersion()
++	if err := m.client.Delete(ctx, existingObject,
++		client.PropagationPolicy(opts.PropagationPolicy),
++		client.Preconditions{UID: &uid, ResourceVersion: &rv}); err != nil {
++		if apierrors.IsNotFound(err) {
++			return m.changeSetEntry(object, DeletedAction), nil
++		}
+ 		return m.changeSetEntry(object, UnknownAction),
+ 			fmt.Errorf("%s delete failed: %w", utils.FmtUnstructured(object), err)
+ 	}
+diff --git a/ssa/manager_delete_race_test.go b/ssa/manager_delete_race_test.go
+new file mode 100644
+index 0000000..4bb3213
+--- /dev/null
++++ b/ssa/manager_delete_race_test.go
+@@ -0,0 +1,77 @@
++package ssa
++
++import (
++	"context"
++	"testing"
++	"time"
++
++	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
++	"sigs.k8s.io/controller-runtime/pkg/client"
++	"sigs.k8s.io/controller-runtime/pkg/client/interceptor"
++)
++
++// Kustomization "b" applies the object (and sets its owner labels) after the
++// GET of Kustomization "a"'s prune and before its DELETE.
++func TestDelete_OwnerChangedBetweenGetAndDelete(t *testing.T) {
++	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
++	defer cancel()
++
++	id := generateName("delete-race")
++	objects, err := readManifest("testdata/test1.yaml", id)
++	if err != nil {
++		t.Fatal(err)
++	}
++	manager.SetOwnerLabels(objects, "a", "default")
++	if _, err := manager.ApplyAllStaged(ctx, objects, DefaultApplyOptions()); err != nil {
++		t.Fatal(err)
++	}
++	_, cm := getFirstObject(objects, "ConfigMap", id)
++
++	base, err := client.NewWithWatch(cfg, client.Options{Mapper: restMapper})
++	if err != nil {
++		t.Fatal(err)
++	}
++	takeovers := 0
++	racy := interceptor.NewClient(base, interceptor.Funcs{
++		Delete: func(ctx context.Context, c client.WithWatch, obj client.Object, opts ...client.DeleteOption) error {
++			if obj.GetName() == cm.GetName() && takeovers == 0 {
++				takeovers++
++				cur := &unstructured.Unstructured{}
++				cur.SetGroupVersionKind(cm.GroupVersionKind())
++				if err := c.Get(ctx, client.ObjectKeyFromObject(obj), cur); err != nil {
++					return err
++				}
++				labels := cur.GetLabels()
++				for k, v := range manager.GetOwnerLabels("b", "default") {
++					labels[k] = v
++				}
++				cur.SetLabels(labels)
++				if err := c.Update(ctx, cur); err != nil {
++					return err
++				}
++			}
++			return c.Delete(ctx, obj, opts...)
++		},
++	})
++	m := &ResourceManager{client: racy, poller: poller, owner: manager.owner, concurrency: 1}
++
++	opts := DefaultDeleteOptions()
++	opts.Inclusions = m.GetOwnerLabels("a", "default")
++	entry, err := m.Delete(ctx, cm, opts)
++	if err != nil {
++		t.Fatalf("delete: %v", err)
++	}
++
++	got := &unstructured.Unstructured{}
++	got.SetGroupVersionKind(cm.GroupVersionKind())
++	err = base.Get(ctx, client.ObjectKeyFromObject(cm), got)
++	if err != nil || got.GetDeletionTimestamp() != nil {
++		t.Fatalf("prune of a deleted the ConfigMap labelled for b: action=%s get=%v", entry.Action, err)
++	}
++	if entry.Action != SkippedAction {
++		t.Errorf("action = %s, want %s", entry.Action, SkippedAction)
++	}
++	if v := got.GetLabels()["resource-manager.io/name"]; v != "b" {
++		t.Errorf("owner label = %q, want b", v)
++	}
++}

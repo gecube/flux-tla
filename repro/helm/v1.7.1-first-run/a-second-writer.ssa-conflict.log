@@ -1,0 +1,9 @@
+14:14:17 start: failures=0 upgradeFailures=0 installFailures=0 lastAction=upgrade Ready=True/UpgradeSucceeded Released=True/UpgradeSucceeded | helm: 12 deployed rv=2960 
+manual upgrade never went pending
+Pulled: ghcr.io/stefanprodan/charts/podinfo:7.0.0
+Digest: sha256:775196d6177d75492492af6146b3c34c6d34de730f26365391047ee29294a6bd
+level=WARN msg="upgrade failed" name=podinfo error="conflict occurred while applying object default/podinfo /v1, Kind=Service: Apply failed with 1 conflict: conflict with \"helm-controller\": .metadata.labels.helm.sh/chart && conflict occurred while applying object default/podinfo apps/v1, Kind=Deployment: Apply failed with 3 conflicts: conflicts with \"helm-controller\":\n- .metadata.labels.helm.sh/chart\n- .spec.template.spec.containers[name=\"podinfo\"].env[name=\"PODINFO_NODE_NAME\"].valueFrom.fieldRef\n- .spec.template.spec.containers[name=\"podinfo\"].readinessProbe.initialDelaySeconds"
+Error: UPGRADE FAILED: conflict occurred while applying object default/podinfo /v1, Kind=Service: Apply failed with 1 conflict: conflict with "helm-controller": .metadata.labels.helm.sh/chart && conflict occurred while applying object default/podinfo apps/v1, Kind=Deployment: Apply failed with 3 conflicts: conflicts with "helm-controller":
+- .metadata.labels.helm.sh/chart
+- .spec.template.spec.containers[name="podinfo"].env[name="PODINFO_NODE_NAME"].valueFrom.fieldRef
+- .spec.template.spec.containers[name="podinfo"].readinessProbe.initialDelaySeconds

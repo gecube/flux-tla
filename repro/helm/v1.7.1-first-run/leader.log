@@ -1,0 +1,45 @@
+14:21:54 baseline: failures=0 upgradeFailures=0 installFailures=0 lastAction=upgrade Ready=True/UpgradeSucceeded Released=True/UpgradeSucceeded
+14:21:56 leader: helm-controller-96b4bcd7d-76ggj; pods: pod/helm-controller-96b4bcd7d-76ggj pod/helm-controller-96b4bcd7d-glvsp 
+14:22:14 SIGSTOP leader helm-controller-96b4bcd7d-76ggj (pid 6895)
+14:22:14 lease=helm-controller-96b4bcd7d-76ggj | failures=0 upgradeFailures=0 installFailures=0 lastAction=upgrade Reconciling=True/Progressing Ready=Unknown/Progressing Released=True/UpgradeSucceeded | helm: 16 superseded rv=3962 17 deployed rv=3963 18 pending-upgrade rv=4011 
+14:22:14 lease=helm-controller-96b4bcd7d-76ggj | failures=0 upgradeFailures=0 installFailures=0 lastAction=upgrade Reconciling=True/Progressing Ready=Unknown/Progressing Released=True/UpgradeSucceeded | helm: 16 superseded rv=3962 17 deployed rv=3963 18 pending-upgrade rv=4011 
+14:22:54 lease=helm-controller-96b4bcd7d-glvsp | failures=0 upgradeFailures=0 installFailures=0 lastAction=upgrade Reconciling=True/Progressing Ready=Unknown/Progressing Released=True/UpgradeSucceeded | helm: 16 superseded rv=3962 17 deployed rv=3963 18 failed rv=4151 
+14:22:55 lease taken by helm-controller-96b4bcd7d-glvsp
+14:22:57 lease=helm-controller-96b4bcd7d-glvsp | failures=0 upgradeFailures=0 installFailures=0 lastAction=upgrade Reconciling=True/Progressing Ready=Unknown/Progressing Released=False/PendingRelease | helm: 17 deployed rv=3963 18 failed rv=4151 19 pending-upgrade rv=4158 
+14:23:14 SIGCONT old leader helm-controller-96b4bcd7d-76ggj
+14:23:14 lease=helm-controller-96b4bcd7d-glvsp | failures=0 upgradeFailures=0 installFailures=0 lastAction=upgrade Reconciling=True/Progressing Ready=Unknown/Progressing Released=False/PendingRelease | helm: 17 deployed rv=3963 18 failed rv=4192 19 pending-upgrade rv=4158 
+14:23:15 lease=helm-controller-96b4bcd7d-glvsp | failures=0 upgradeFailures=0 installFailures=0 lastAction=upgrade Reconciling=True/Progressing Ready=Unknown/Progressing Released=False/PendingRelease | helm: 17 deployed rv=3963 18 failed rv=4192 19 pending-upgrade rv=4158 
+14:23:41 lease=helm-controller-96b4bcd7d-glvsp | failures=0 upgradeFailures=0 installFailures=0 lastAction=upgrade Ready=True/UpgradeSucceeded Released=True/UpgradeSucceeded | helm: 17 superseded rv=4258 18 failed rv=4192 19 deployed rv=4259 
+14:25:37 lease=helm-controller-96b4bcd7d-glvsp | failures=0 upgradeFailures=0 installFailures=0 lastAction=upgrade Reconciling=True/Progressing Ready=True/UpgradeSucceeded Released=True/UpgradeSucceeded | helm: 17 superseded rv=4258 18 failed rv=4192 19 deployed rv=4259 
+14:25:39 lease=helm-controller-96b4bcd7d-glvsp | failures=0 upgradeFailures=0 installFailures=0 lastAction=upgrade Ready=True/UpgradeSucceeded Released=True/UpgradeSucceeded | helm: 17 superseded rv=4258 18 failed rv=4192 19 deployed rv=4259 
+--- old leader helm-controller-96b4bcd7d-76ggj restarts: 6
+--- old leader log (previous container) about the release / leadership
+{"level":"info","ts":"2026-12-10T14:17:10.684Z","msg":"release in-sync with desired state","controller":"helmrelease","controllerGroup":"helm.toolkit.fluxcd.io","controllerKind":"HelmRelease","HelmRelease":{"name":"podinfo","namespace":"default"},"namespace":"
+{"level":"info","ts":"2026-12-10T14:18:10.674Z","msg":"release in-sync with desired state","controller":"helmrelease","controllerGroup":"helm.toolkit.fluxcd.io","controllerKind":"HelmRelease","HelmRelease":{"name":"podinfo","namespace":"default"},"namespace":"
+{"level":"info","ts":"2026-12-10T14:19:09.431Z","msg":"release in-sync with desired state","controller":"helmrelease","controllerGroup":"helm.toolkit.fluxcd.io","controllerKind":"HelmRelease","HelmRelease":{"name":"podinfo","namespace":"default"},"namespace":"
+{"level":"info","ts":"2026-12-10T14:20:07.833Z","msg":"release in-sync with desired state","controller":"helmrelease","controllerGroup":"helm.toolkit.fluxcd.io","controllerKind":"HelmRelease","HelmRelease":{"name":"podinfo","namespace":"default"},"namespace":"
+{"level":"info","ts":"2026-12-10T14:20:08.217Z","msg":"release in-sync with desired state","controller":"helmrelease","controllerGroup":"helm.toolkit.fluxcd.io","controllerKind":"HelmRelease","HelmRelease":{"name":"podinfo","namespace":"default"},"namespace":"
+{"level":"info","ts":"2026-12-10T14:20:08.784Z","msg":"release out-of-sync with desired state: release config values changed","controller":"helmrelease","controllerGroup":"helm.toolkit.fluxcd.io","controllerKind":"HelmRelease","HelmRelease":{"name":"podinfo","
+{"level":"info","ts":"2026-12-10T14:20:08.812Z","msg":"running 'upgrade' action with timeout of 4m0s","controller":"helmrelease","controllerGroup":"helm.toolkit.fluxcd.io","controllerKind":"HelmRelease","HelmRelease":{"name":"podinfo","namespace":"default"},"n
+{"level":"info","ts":"2026-12-10T14:21:54.700Z","msg":"release in-sync with desired state","controller":"helmrelease","controllerGroup":"helm.toolkit.fluxcd.io","controllerKind":"HelmRelease","HelmRelease":{"name":"podinfo","namespace":"default"},"namespace":"
+{"level":"info","ts":"2026-12-10T14:22:02.206Z","msg":"release out-of-sync with desired state: release config values changed","controller":"helmrelease","controllerGroup":"helm.toolkit.fluxcd.io","controllerKind":"HelmRelease","HelmRelease":{"name":"podinfo","
+{"level":"info","ts":"2026-12-10T14:22:02.246Z","msg":"running 'upgrade' action with timeout of 4m0s","controller":"helmrelease","controllerGroup":"helm.toolkit.fluxcd.io","controllerKind":"HelmRelease","HelmRelease":{"name":"podinfo","namespace":"default"},"n
+{"level":"info","ts":"2026-12-10T14:23:14.445Z","msg":"Stopping and waiting for non leader election runnables"}
+{"level":"info","ts":"2026-12-10T14:23:14.446Z","msg":"Stopping and waiting for leader election runnables"}
+{"level":"error","ts":"2026-12-10T14:23:25.002Z","msg":"failed to wait for object to sync in-cache after patching","controller":"helmrelease","controllerGroup":"helm.toolkit.fluxcd.io","controllerKind":"HelmRelease","HelmRelease":{"name":"podinfo","namespace":
+{"level":"error","ts":"2026-12-10T14:23:25.004Z","msg":"Reconciler error","controller":"helmrelease","controllerGroup":"helm.toolkit.fluxcd.io","controllerKind":"HelmRelease","HelmRelease":{"name":"podinfo","namespace":"default"},"namespace":"default","name":"
+{"level":"info","ts":"2026-12-10T14:23:25.069Z","logger":"leaderelection","msg":"Failed to renew lease","lock":"flux-system/helm-controller-leader-election","err":"context canceled"}
+--- helm history
+REVISION	UPDATED                 	STATUS    	CHART                     	APP VERSION	DESCRIPTION                               
+15      	Thu Dec 10 15:16:48 2026	deployed  	podinfo-7.0.0             	7.0.0      	Upgrade complete                          
+16      	Thu Dec 10 14:16:55 2026	superseded	podinfo-7.0.0+775196d6177d	7.0.0      	Upgrade complete                          
+17      	Thu Dec 10 14:20:09 2026	superseded	podinfo-7.0.0+775196d6177d	7.0.0      	Upgrade complete                          
+18      	Thu Dec 10 14:22:02 2026	failed    	podinfo-7.0.0+775196d6177d	7.0.0      	Upgrade "podinfo" failed: context canceled
+19      	Thu Dec 10 14:22:55 2026	deployed  	podinfo-7.0.0+775196d6177d	7.0.0      	Upgrade complete                          
+--- release secrets
+15 deployed rv=3393
+16 superseded rv=3962
+17 superseded rv=4258
+18 failed rv=4192
+19 deployed rv=4259
+exit=0

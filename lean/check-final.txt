@@ -1,0 +1,3 @@
+Build completed successfully (71 jobs).
+checked 42 theorems, 0 with sorry or other axioms
+checked 8 contracts, 0 without a proof

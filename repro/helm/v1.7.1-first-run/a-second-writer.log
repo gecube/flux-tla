@@ -1,0 +1,36 @@
+14:16:46 start: failures=0 upgradeFailures=0 installFailures=0 lastAction=upgrade Ready=True/UpgradeSucceeded Released=True/UpgradeSucceeded | helm: 14 deployed rv=3088 
+14:16:49 manual helm upgrade (pid 35696) holds v15 pending-upgrade
+14:16:54 requested helm-controller reconcile
+14:16:54 cli=running | failures=0 upgradeFailures=0 installFailures=0 lastAction=upgrade Reconciling=True/Progressing Ready=True/UpgradeSucceeded Released=True/UpgradeSucceeded | helm: 12 superseded rv=3087 13 failed rv=2985 14 deployed rv=3088 15 pending-upgrade rv=3264 
+14:16:57 cli=running | failures=0 upgradeFailures=0 installFailures=0 lastAction=upgrade Reconciling=True/Progressing Ready=Unknown/Progressing Released=False/PendingRelease | helm: 13 failed rv=2985 14 deployed rv=3088 15 failed rv=3318 16 pending-upgrade rv=3325 
+14:17:07 manual helm CLI exited rc=0
+14:17:08 cli=exited rc=0 | failures=0 upgradeFailures=0 installFailures=0 lastAction=upgrade Reconciling=True/Progressing Ready=Unknown/Progressing Released=False/PendingRelease | helm: 13 failed rv=2985 14 superseded rv=3392 15 deployed rv=3393 16 pending-upgrade rv=3325 
+14:17:10 cli=exited rc=0 | failures=0 upgradeFailures=0 installFailures=0 lastAction=upgrade Reconciling=True/Progressing Ready=Unknown/Progressing Released=False/PendingRelease | helm: 13 failed rv=2985 14 superseded rv=3392 15 deployed rv=3393 16 deployed rv=3400 
+14:17:13 cli=exited rc=0 | failures=0 upgradeFailures=0 installFailures=0 lastAction=upgrade Ready=True/UpgradeSucceeded Released=True/UpgradeSucceeded | helm: 13 failed rv=2985 14 superseded rv=3392 15 deployed rv=3393 16 deployed rv=3400 
+--- manual helm CLI output
+Pulled: ghcr.io/stefanprodan/charts/podinfo:7.0.0
+Digest: sha256:775196d6177d75492492af6146b3c34c6d34de730f26365391047ee29294a6bd
+Release "podinfo" has been upgraded. Happy Helming!
+NAME: podinfo
+LAST DEPLOYED: Thu Dec 10 15:16:48 2026
+NAMESPACE: default
+STATUS: deployed
+REVISION: 15
+DESCRIPTION: Upgrade complete
+NOTES:
+1. Get the application URL by running these commands:
+  echo "Visit http://127.0.0.1:8080 to use your application"
+  kubectl -n default port-forward deploy/podinfo 8080:9898
+--- helm history
+REVISION	UPDATED                 	STATUS    	CHART                     	APP VERSION	DESCRIPTION                                             
+12      	Thu Dec 10 14:13:56 2026	superseded	podinfo-7.0.0+775196d6177d	7.0.0      	Upgrade complete                                        
+13      	Thu Dec 10 15:14:19 2026	failed    	podinfo-7.0.0             	7.0.0      	Upgrade "podinfo" failed: conflict occurred while applyi
+14      	Thu Dec 10 14:15:14 2026	superseded	podinfo-7.0.0+775196d6177d	7.0.0      	Upgrade complete                                        
+15      	Thu Dec 10 15:16:48 2026	deployed  	podinfo-7.0.0             	7.0.0      	Upgrade complete                                        
+16      	Thu Dec 10 14:16:55 2026	deployed  	podinfo-7.0.0+775196d6177d	7.0.0      	Upgrade complete                                        
+--- release secrets
+12 superseded rv=3087
+13 failed rv=2985
+14 superseded rv=3392
+15 deployed rv=3393
+16 deployed rv=3400

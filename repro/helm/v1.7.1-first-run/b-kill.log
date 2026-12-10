@@ -1,0 +1,27 @@
+14:03:25 start: failures=0 upgradeFailures=0 installFailures=0 lastAction=upgrade Ready=True/UpgradeSucceeded Released=True/UpgradeSucceeded | helm: 5 deployed rv=1551 
+helmrelease.helm.toolkit.fluxcd.io/podinfo patched
+14:03:43 attempt #2 v6 before kill: failures=0 upgradeFailures=0 installFailures=0 lastAction=upgrade Reconciling=True/Progressing Ready=Unknown/Progressing Released=True/UpgradeSucceeded | helm: 5 deployed rv=1551 6 pending-upgrade rv=1595 
+14:03:43 SIGKILL helm-controller
+14:03:43 helm-controller back (restarts=0)
+14:04:37 attempt #20 v7 before kill: failures=0 upgradeFailures=0 installFailures=0 lastAction=upgrade Reconciling=True/Progressing Ready=Unknown/Progressing Released=False/PendingRelease | helm: 6 failed rv=1759 7 pending-upgrade rv=1765 
+14:04:38 SIGKILL helm-controller
+14:04:38 helm-controller back (restarts=1)
+14:05:47 attempt #27 v8 before kill: failures=0 upgradeFailures=0 installFailures=0 lastAction=upgrade Reconciling=True/Progressing Ready=Unknown/Progressing Released=False/PendingRelease | helm: 7 failed rv=1915 8 pending-upgrade rv=1920 
+14:05:47 SIGKILL helm-controller
+14:05:47 helm-controller back (restarts=2)
+14:07:11 attempt #34 v9 before kill: failures=0 upgradeFailures=0 installFailures=0 lastAction=upgrade Reconciling=True/Progressing Ready=Unknown/Progressing Released=False/PendingRelease | helm: 8 failed rv=2095 9 pending-upgrade rv=2102 
+14:07:12 SIGKILL helm-controller
+14:07:12 helm-controller back (restarts=3)
+14:08:59 attempt #45 v10 before kill: failures=0 upgradeFailures=0 installFailures=0 lastAction=upgrade Reconciling=True/Progressing Ready=Unknown/Progressing Released=False/PendingRelease | helm: 9 failed rv=2310 10 pending-upgrade rv=2316 
+14:08:59 SIGKILL helm-controller
+14:08:59 helm-controller back (restarts=4)
+14:08:59 no more kills; watching
+14:08:59 failures=0 upgradeFailures=0 installFailures=0 lastAction=upgrade Reconciling=True/Progressing Ready=Unknown/Progressing Released=False/PendingRelease | helm: 9 failed rv=2310 10 pending-upgrade rv=2316 
+14:11:16 failures=0 upgradeFailures=0 installFailures=0 lastAction=upgrade Reconciling=True/Progressing Ready=Unknown/Progressing Released=False/PendingRelease | helm: 10 failed rv=2585 11 pending-upgrade rv=2591 
+14:13:15 failures=1 upgradeFailures=1 installFailures=0 lastAction=upgrade Stalled=True/MissingRollbackTarget Ready=False/UpgradeFailed Released=False/UpgradeFailed | helm: 10 failed rv=2585 11 failed rv=2798 
+REVISION	UPDATED                 	STATUS  	CHART                     	APP VERSION	DESCRIPTION                                               
+5       	Thu Dec 10 14:03:04 2026	deployed	podinfo-7.0.0+775196d6177d	7.0.0      	Rollback to 3                                             
+8       	Thu Dec 10 14:05:30 2026	failed  	podinfo-7.0.0+775196d6177d	7.0.0      	Release unlocked from stale 'pending-upgrade' state       
+9       	Thu Dec 10 14:06:56 2026	failed  	podinfo-7.0.0+775196d6177d	7.0.0      	Release unlocked from stale 'pending-upgrade' state       
+10      	Thu Dec 10 14:08:42 2026	failed  	podinfo-7.0.0+775196d6177d	7.0.0      	Release unlocked from stale 'pending-upgrade' state       
+11      	Thu Dec 10 14:11:15 2026	failed  	podinfo-7.0.0+775196d6177d	7.0.0      	Upgrade "podinfo" failed: timeout waiting for: [Deployment

@@ -1,0 +1,346 @@
+// Package stalerepro checks whether a reconcile can read a HelmRelease from
+// the informer cache before the cache has the status that the previous
+// reconcile of the same object patched.
+//
+// The controller runs as in production: the manager's cached client, the
+// real HelmReleaseReconciler and its watches, Helm storage in the envtest
+// apiserver.
+package stalerepro
+
+import (
+	"fmt"
+	"math/rand"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/opencontainers/go-digest"
+	corev1 "k8s.io/api/core/v1"
+	apiextensionsv1 "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/runtime"
+	"k8s.io/apimachinery/pkg/types"
+	utilruntime "k8s.io/apimachinery/pkg/util/runtime"
+	"k8s.io/client-go/rest"
+
+	helmchartutil "helm.sh/helm/v4/pkg/chart/common"
+	helmchart "helm.sh/helm/v4/pkg/chart/v2"
+	ctrl "sigs.k8s.io/controller-runtime"
+	"sigs.k8s.io/controller-runtime/pkg/client"
+	"sigs.k8s.io/controller-runtime/pkg/predicate"
+
+	"github.com/fluxcd/pkg/apis/meta"
+	"github.com/fluxcd/pkg/runtime/conditions"
+	helper "github.com/fluxcd/pkg/runtime/controller"
+	"github.com/fluxcd/pkg/runtime/events"
+	"github.com/fluxcd/pkg/runtime/metrics"
+	"github.com/fluxcd/pkg/runtime/testenv"
+	"github.com/fluxcd/pkg/testserver"
+	sourcev1 "github.com/fluxcd/source-controller/api/v1"
+
+	v2 "github.com/fluxcd/helm-controller/api/v2"
+	hc "github.com/fluxcd/helm-controller/internal/controller"
+	"github.com/fluxcd/helm-controller/internal/testutil"
+)
+
+var (
+	k8sClient  client.Client
+	testEnv    *testenv.Environment
+	testServer *testserver.HTTPServer
+	ctx        = ctrl.SetupSignalHandler()
+)
+
+func newScheme() *runtime.Scheme {
+	s := runtime.NewScheme()
+	utilruntime.Must(corev1.AddToScheme(s))
+	utilruntime.Must(apiextensionsv1.AddToScheme(s))
+	utilruntime.Must(sourcev1.AddToScheme(s))
+	utilruntime.Must(v2.AddToScheme(s))
+	return s
+}
+
+func TestMain(m *testing.M) {
+	s := newScheme()
+	testEnv = testenv.New(
+		testenv.WithCRDPath(
+			filepath.Join("..", "..", "build", "config", "crd", "bases"),
+			filepath.Join("..", "..", "config", "crd", "bases"),
+		),
+		testenv.WithScheme(s),
+		testenv.WithMaxConcurrentReconciles(4),
+	)
+	var err error
+	if testServer, err = testserver.NewTempHTTPServer(); err != nil {
+		panic(err)
+	}
+	testServer.Start()
+
+	name := "helm-controller"
+	rec, err := events.NewRecorder(ctrl.Log.WithName("events"), "", name, events.WithManager(testEnv))
+	if err != nil {
+		panic(err)
+	}
+	r := &hc.HelmReleaseReconciler{
+		Client:   testEnv,
+		Recorder: rec,
+		Metrics:  helper.NewMetrics(testEnv, metrics.MustMakeRecorder(), v2.HelmReleaseFinalizer),
+		GetClusterConfig: func() (*rest.Config, error) {
+			return rest.CopyConfig(testEnv.GetConfig()), nil
+		},
+		FieldManager:              name,
+		APIReader:                 testEnv.GetAPIReader(),
+		DependencyRequeueInterval: 2 * time.Second,
+		ArtifactFetchRetries:      1,
+		ArtifactFetchTimeout:      30 * time.Second,
+	}
+	if err := r.SetupWithManager(ctx, testEnv, hc.HelmReleaseReconcilerOptions{
+		WatchConfigsPredicate: predicate.Not(predicate.Funcs{}),
+	}); err != nil {
+		panic(err)
+	}
+	go func() {
+		if err := testEnv.Start(ctx); err != nil {
+			panic(err)
+		}
+	}()
+	<-testEnv.Manager.Elected()
+
+	k8sClient, err = client.New(testEnv.Config, client.Options{Scheme: s})
+	if err != nil {
+		panic(err)
+	}
+
+	code := m.Run()
+
+	_ = testEnv.Stop()
+	testServer.Stop()
+	_ = os.RemoveAll(testServer.Root())
+	os.Exit(code)
+}
+
+// chartWithConfigMap returns a chart with one ConfigMap whose data comes from
+// the value "v". The value "deploy" adds a Deployment that never becomes
+// ready in envtest.
+// deployTmpl renders a Deployment when the value "deploy" is set. envtest has
+// no controller-manager, so the Deployment never becomes ready and Helm's
+// wait runs until the action timeout.
+const deployTmpl = `{{- if .Values.deploy }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: slow
+  namespace: {{ .Release.Namespace }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: slow
+  template:
+    metadata:
+      labels:
+        app: slow
+    spec:
+      containers:
+      - name: c
+        image: busybox
+{{- end }}
+`
+
+func chartWithConfigMap() *helmchart.Chart {
+	return &helmchart.Chart{
+		Metadata: &helmchart.Metadata{APIVersion: "v2", Name: "stale", Version: "0.1.0"},
+		Templates: []*helmchartutil.File{{
+			Name: "templates/deploy.yaml",
+			Data: []byte(deployTmpl),
+		}, {
+			Name: "templates/cm.yaml",
+			Data: []byte("apiVersion: v1\nkind: ConfigMap\nmetadata:\n  name: cm\n  namespace: {{ .Release.Namespace }}\ndata:\n  v: {{ .Values.v | quote }}\n"),
+		}},
+		Values: map[string]any{"v": "0"},
+	}
+}
+
+func waitFor(t *testing.T, what string, timeout, every time.Duration, cond func() bool) {
+	t.Helper()
+	deadline := time.Now().Add(timeout)
+	for !cond() {
+		if time.Now().After(deadline) {
+			t.Fatalf("timeout waiting for %s", what)
+		}
+		time.Sleep(every)
+	}
+}
+
+func getHR(key types.NamespacedName) *v2.HelmRelease {
+	hr := &v2.HelmRelease{}
+	if err := k8sClient.Get(ctx, key, hr); err != nil {
+		return nil
+	}
+	return hr
+}
+
+// revisions counts the Helm storage Secrets of the release.
+func revisions(t *testing.T, ns, release string) int {
+	t.Helper()
+	list := &corev1.SecretList{}
+	if err := k8sClient.List(ctx, list, client.InNamespace(ns),
+		client.MatchingLabels{"owner": "helm", "name": release}); err != nil {
+		t.Fatal(err)
+	}
+	return len(list.Items)
+}
+
+// pending reports whether Helm storage holds a pending-upgrade release, that
+// is, whether an upgrade is running.
+func pending(t *testing.T, ns, release string) bool {
+	t.Helper()
+	list := &corev1.SecretList{}
+	if err := k8sClient.List(ctx, list, client.InNamespace(ns),
+		client.MatchingLabels{"owner": "helm", "name": release, "status": "pending-upgrade"}); err != nil {
+		t.Fatal(err)
+	}
+	return len(list.Items) > 0
+}
+
+func historyVersions(hr *v2.HelmRelease) []int {
+	var out []int
+	for _, s := range hr.Status.History {
+		out = append(out, s.Version)
+	}
+	return out
+}
+
+func values(v string) *apiextensionsv1.JSON {
+	return &apiextensionsv1.JSON{Raw: []byte(fmt.Sprintf(`{"v":%q}`, v))}
+}
+
+// setup creates a namespace, a ready HelmChart with an artifact and a
+// HelmRelease, and waits until the first install is done.
+func setup(t *testing.T) types.NamespacedName {
+	t.Helper()
+	id := fmt.Sprintf("stale-%05d", rand.Intn(100000))
+	if err := k8sClient.Create(ctx, &corev1.Namespace{ObjectMeta: metav1.ObjectMeta{Name: id}}); err != nil {
+		t.Fatal(err)
+	}
+	artifact, err := testutil.SaveChartAsArtifact(chartWithConfigMap(), digest.SHA256, testServer.URL(), testServer.Root())
+	if err != nil {
+		t.Fatal(err)
+	}
+	chart := &sourcev1.HelmChart{
+		ObjectMeta: metav1.ObjectMeta{Name: "chart", Namespace: id},
+		Spec: sourcev1.HelmChartSpec{
+			Chart:     "stale",
+			Version:   "*",
+			SourceRef: sourcev1.LocalHelmChartSourceReference{Kind: sourcev1.HelmRepositoryKind, Name: "repo"},
+			Interval:  metav1.Duration{Duration: time.Hour},
+		},
+	}
+	if err := k8sClient.Create(ctx, chart); err != nil {
+		t.Fatal(err)
+	}
+	chart.Status = sourcev1.HelmChartStatus{
+		ObservedGeneration: chart.Generation,
+		Artifact:           artifact,
+		Conditions: []metav1.Condition{{
+			Type: meta.ReadyCondition, Status: metav1.ConditionTrue,
+			LastTransitionTime: metav1.Now(), Reason: meta.SucceededReason,
+		}},
+	}
+	if err := k8sClient.Status().Update(ctx, chart); err != nil {
+		t.Fatal(err)
+	}
+
+	key := types.NamespacedName{Namespace: id, Name: "app"}
+	hr := &v2.HelmRelease{
+		ObjectMeta: metav1.ObjectMeta{Name: key.Name, Namespace: key.Namespace},
+		Spec: v2.HelmReleaseSpec{
+			ChartRef: &v2.CrossNamespaceSourceReference{Kind: sourcev1.HelmChartKind, Name: "chart"},
+			Interval: metav1.Duration{Duration: time.Hour},
+			Values:   values("1"),
+			Upgrade:  &v2.Upgrade{Timeout: &metav1.Duration{Duration: 3 * time.Second}},
+		},
+	}
+	if err := k8sClient.Create(ctx, hr); err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, "install", 60*time.Second, 50*time.Millisecond, func() bool {
+		hr := getHR(key)
+		return hr != nil && conditions.IsReady(hr) && hr.Status.ObservedGeneration == hr.Generation &&
+			len(hr.Status.History) == 1
+	})
+	return key
+}
+
+func patchHR(t *testing.T, key types.NamespacedName, p string) {
+	t.Helper()
+	if err := k8sClient.Patch(ctx, &v2.HelmRelease{ObjectMeta: metav1.ObjectMeta{Name: key.Name, Namespace: key.Namespace}},
+		client.RawPatch(types.MergePatchType, []byte(p))); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// requestDuringAction waits until the upgrade runs, then sends a reconcile
+// request once Helm storage holds the pending-upgrade release. It returns the
+// request token and whether that release was still pending right after the
+// request was sent.
+func requestDuringAction(t *testing.T, key types.NamespacedName) (string, bool) {
+	t.Helper()
+	release := getHR(key).GetReleaseName()
+	waitFor(t, "upgrade start", 30*time.Second, 5*time.Millisecond, func() bool {
+		hr := getHR(key)
+		return hr != nil && strings.Contains(reconcilingMessage(hr), "Running 'upgrade'") &&
+			pending(t, key.Namespace, release)
+	})
+	token := fmt.Sprintf("req-%d", time.Now().UnixNano())
+	patchHR(t, key, fmt.Sprintf(`{"metadata":{"annotations":{%q:%q}}}`, meta.ReconcileRequestAnnotation, token))
+	return token, pending(t, key.Namespace, release)
+}
+
+func reconcilingMessage(hr *v2.HelmRelease) string {
+	if c := conditions.Get(hr, meta.ReconcilingCondition); c != nil {
+		return c.Message
+	}
+	return ""
+}
+
+// Values change deploy=true: the upgrade adds a Deployment that never becomes
+// ready, so it fails after the 3s upgrade timeout. On this path the reconcile
+// returns the error without the patch that follows a successful action;
+// status.history and the failure count reach the apiserver in the deferred
+// patch at the end of the reconcile. A reconcile request sent while the
+// upgrade runs makes the next reconcile start right after. With fresh status
+// it sees the failed release with upgradeFailures=1 > retries=0 and stalls:
+// 2 Helm revisions. With stale status (history without the failed revision)
+// the release would be Unmanaged, the history cleared and the upgrade run
+// again: 3 revisions.
+func TestRequestDuringFailedUpgradeSeesFreshHistory(t *testing.T) {
+	const runs = 20
+	stale, during := 0, 0
+	for i := 0; i < runs; i++ {
+		key := setup(t)
+		patchHR(t, key, `{"spec":{"values":{"deploy":true}}}`)
+		token, d := requestDuringAction(t, key)
+		if d {
+			during++
+		}
+		waitFor(t, "request handled", 60*time.Second, 50*time.Millisecond, func() bool {
+			hr := getHR(key)
+			return hr != nil && hr.Status.LastHandledReconcileAt == token &&
+				conditions.Get(hr, meta.ReconcilingCondition) == nil
+		})
+		time.Sleep(5 * time.Second)
+		hr := getHR(key)
+		n := revisions(t, key.Namespace, hr.GetReleaseName())
+		if n != 2 {
+			stale++
+		}
+		t.Logf("run %2d: upgrade still pending at request=%v helm revisions=%d history=%v upgradeFailures=%d stalled=%v",
+			i, d, n, historyVersions(hr), hr.Status.UpgradeFailures, conditions.IsStalled(hr))
+	}
+	t.Logf("the request arrived while the upgrade was pending in %d of %d runs", during, runs)
+	if stale > 0 {
+		t.Errorf("a reconcile request during a failed upgrade created an extra revision in %d of %d runs", stale, runs)
+	}
+}

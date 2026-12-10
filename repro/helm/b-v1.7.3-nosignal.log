@@ -1,0 +1,65 @@
+16:11:47 creating kind cluster hc173none-b (kubeconfig $WORKDIR/kubeconfig)
+Creating cluster "hc173none-b" ...
+ • Ensuring node image (kindest/node:v1.37.0) 🖼️  ...
+ ✓ Ensuring node image (kindest/node:v1.37.0) 🖼️
+ • Preparing nodes 📦   ...
+ ✓ Preparing nodes 📦 
+ • Writing configuration 📜  ...
+ ✓ Writing configuration 📜
+ • Starting control-plane 🕹️  ...
+ ✓ Starting control-plane 🕹️
+ • Installing CNI 🔌  ...
+ ✓ Installing CNI 🔌
+ • Installing StorageClass 💾  ...
+ ✓ Installing StorageClass 💾
+Set kubectl context to "kind-hc173none-b"
+You can now use your cluster with:
+
+kubectl cluster-info --context kind-hc173none-b --kubeconfig $WORKDIR/kubeconfig
+
+Have a question, bug, or feature request? Let us know! https://kind.sigs.k8s.io/#community 🙂
+✚ generating manifests
+✔ manifests build completed
+► installing components in flux-system namespace
+◎ verifying installation
+✔ helm-controller: deployment ready
+✔ source-controller: deployment ready
+✔ install finished
+16:12:33 helm-controller image: ghcr.io/fluxcd/helm-controller:v1.7.3
+16:12:41 HelmRelease ready: failures=0 upgradeFailures=0 Ready=True/InstallSucceeded
+16:12:41 start: helm revision 1, failures=0 upgradeFailures=0 Ready=True/InstallSucceeded
+16:12:42 spec changed: image tag does-not-exist (every upgrade fails after 2m)
+16:12:42 watching until Stalled (max 900s)
+16:12:42 failures=0 upgradeFailures=0 Ready=Unknown/Progressing | helm: 1:deployed 
+16:12:45 failures=0 upgradeFailures=0 Ready=Unknown/Progressing | helm: 1:deployed 2:pending-upgrade 
+16:14:44 failures=1 upgradeFailures=1 Ready=False/UpgradeFailed | helm: 2:failed 3:pending-rollback 
+16:14:50 failures=1 upgradeFailures=1 Ready=False/RollbackSucceeded | helm: 2:failed 3:deployed 
+16:15:00 failures=1 upgradeFailures=1 Ready=Unknown/Progressing | helm: 3:deployed 4:pending-upgrade 
+16:16:59 failures=2 upgradeFailures=2 Ready=False/UpgradeFailed | helm: 3:deployed 4:failed 
+16:17:02 failures=2 upgradeFailures=2 Ready=False/UpgradeFailed | helm: 4:failed 5:pending-rollback 
+16:17:05 failures=2 upgradeFailures=2 Stalled=True/RetriesExceeded Ready=False/RollbackSucceeded | helm: 4:failed 5:deployed 
+
+--- helm-controller decisions since its last start
+  helm-controller: release out-of-sync with desired state: release config values changed
+  helm-controller: running 'upgrade' action with timeout of 2m0s
+  helm-controller: release is in a failed state
+  helm-controller: running 'rollback' action with timeout of 2m0s
+  helm-controller: release out-of-sync with desired state: release config values changed
+  helm-controller: running 'upgrade' action with timeout of 2m0s
+  helm-controller: release is in a failed state
+  helm-controller: running 'rollback' action with timeout of 2m0s
+
+--- helm history (revisions after 1)
+2 failed Upgrade "podinfo" failed: timeout waiting for: [Deployment/default/podinfo status: 'InProgress']
+3 superseded Rollback to 1
+4 failed Upgrade "podinfo" failed: timeout waiting for: [Deployment/default/podinfo status: 'InProgress']
+5 deployed Rollback to 3
+
+--- checks (retries=1 allows 2 upgrade attempts, then a rollback)
+signal:              none x 3
+upgrade attempts:    2
+rollbacks:           2
+HelmRelease:         failures=2 upgradeFailures=2 Stalled=True/RetriesExceeded Ready=False/RollbackSucceeded
+status.history:      5:deployed 4:failed 3:superseded 
+Stalled message:     Failed to upgrade after 2 attempt(s)
+Deployment image:    ghcr.io/stefanprodan/podinfo:7.0.0

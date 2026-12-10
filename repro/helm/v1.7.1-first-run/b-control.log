@@ -1,0 +1,16 @@
+13:58:47 start: failures=0 upgradeFailures=0 installFailures=0 lastAction=install Ready=True/InstallSucceeded Released=True/InstallSucceeded
+helmrelease.helm.toolkit.fluxcd.io/podinfo patched
+13:58:48 failures=0 upgradeFailures=0 installFailures=0 lastAction=install Reconciling=True/Progressing Ready=Unknown/Progressing Released=True/InstallSucceeded | helm: 1 deployed rv=798 2 pending-upgrade rv=840 
+14:00:50 failures=1 upgradeFailures=1 installFailures=0 lastAction=upgrade Reconciling=True/Progressing Ready=False/UpgradeFailed Released=False/UpgradeFailed | helm: 2 failed rv=1121 3 pending-rollback rv=1126 
+14:00:54 failures=1 upgradeFailures=1 installFailures=0 lastAction=upgrade Reconciling=True/ProgressingWithRetry Ready=False/RollbackSucceeded Released=False/UpgradeFailed Remediated=True/RollbackSucceeded | helm: 2 failed rv=1121 3 deployed rv=1181 
+14:01:06 failures=1 upgradeFailures=1 installFailures=0 lastAction=upgrade Reconciling=True/Progressing Ready=Unknown/Progressing Released=False/UpgradeFailed Remediated=True/RollbackSucceeded | helm: 3 deployed rv=1181 4 pending-upgrade rv=1206 
+14:03:06 failures=2 upgradeFailures=2 installFailures=0 lastAction=upgrade Reconciling=True/Progressing Ready=False/UpgradeFailed Released=False/UpgradeFailed | helm: 4 failed rv=1487 5 pending-rollback rv=1493 
+14:03:12 failures=2 upgradeFailures=2 installFailures=0 lastAction=upgrade Stalled=True/RetriesExceeded Ready=False/RollbackSucceeded Released=False/UpgradeFailed Remediated=True/RollbackSucceeded | helm: 4 failed rv=1487 5 deployed rv=1551 
+REVISION	UPDATED                 	STATUS    	CHART                     	APP VERSION	DESCRIPTION                                             
+1       	Thu Dec 10 13:58:21 2026	superseded	podinfo-7.0.0+775196d6177d	7.0.0      	Install complete                                        
+2       	Thu Dec 10 13:58:48 2026	failed    	podinfo-7.0.0+775196d6177d	7.0.0      	Upgrade "podinfo" failed: timeout waiting for: [Deployme
+3       	Thu Dec 10 14:00:48 2026	superseded	podinfo-7.0.0+775196d6177d	7.0.0      	Rollback to 1                                           
+4       	Thu Dec 10 14:01:04 2026	failed    	podinfo-7.0.0+775196d6177d	7.0.0      	Upgrade "podinfo" failed: timeout waiting for: [Deployme
+5       	Thu Dec 10 14:03:04 2026	deployed  	podinfo-7.0.0+775196d6177d	7.0.0      	Rollback to 3                                           
+
+[exited with code 0]

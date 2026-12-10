@@ -1,0 +1,10 @@
+# Lean build output
+lean/lean/.lake/
+*.olean
+# TLC output
+states/
+*.tlc
+*_TTrace_*.tla
+*_TTrace_*.bin
+# kind kubeconfigs from the repro scripts
+repro/**/kubeconfig

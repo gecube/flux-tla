@@ -1,0 +1,60 @@
+16:08:55 creating kind cluster hc173-a (kubeconfig $WORKDIR/kubeconfig)
+Creating cluster "hc173-a" ...
+ • Ensuring node image (kindest/node:v1.37.0) 🖼️  ...
+ ✓ Ensuring node image (kindest/node:v1.37.0) 🖼️
+ • Preparing nodes 📦   ...
+ ✓ Preparing nodes 📦 
+ • Writing configuration 📜  ...
+ ✓ Writing configuration 📜
+ • Starting control-plane 🕹️  ...
+ ✓ Starting control-plane 🕹️
+ • Installing CNI 🔌  ...
+ ✓ Installing CNI 🔌
+ • Installing StorageClass 💾  ...
+ ✓ Installing StorageClass 💾
+Set kubectl context to "kind-hc173-a"
+You can now use your cluster with:
+
+kubectl cluster-info --context kind-hc173-a --kubeconfig $WORKDIR/kubeconfig
+
+Have a question, bug, or feature request? Let us know! https://kind.sigs.k8s.io/#community 🙂
+✚ generating manifests
+✔ manifests build completed
+► installing components in flux-system namespace
+◎ verifying installation
+✔ helm-controller: deployment ready
+✔ source-controller: deployment ready
+✔ install finished
+16:09:45 helm-controller image: ghcr.io/fluxcd/helm-controller:v1.7.3
+16:09:53 HelmRelease ready: failures=0 upgradeFailures=0 Ready=True/InstallSucceeded
+16:09:53 start: helm revision 1, failures=0 upgradeFailures=0 Ready=True/InstallSucceeded
+16:09:55 manual helm upgrade holds revision 2 pending-upgrade
+16:10:00 requested a helm-controller reconcile
+16:10:01 cli=running | failures=0 upgradeFailures=0 Ready=True/InstallSucceeded | helm: 1:deployed 2:pending-upgrade 
+16:10:03 cli=running | failures=0 upgradeFailures=0 Ready=Unknown/Progressing | helm: 1:deployed 2:failed 3:pending-upgrade 
+16:10:14 manual helm CLI exited rc=0: Release "podinfo" has been upgraded. Happy Helming!
+16:10:14 cli=exited | failures=0 upgradeFailures=0 Ready=Unknown/Progressing | helm: 1:superseded 2:deployed 3:pending-upgrade 
+16:10:18 cli=exited | failures=0 upgradeFailures=0 Ready=True/UpgradeSucceeded | helm: 1:superseded 2:deployed 3:deployed 
+
+--- helm history (revisions from 1)
+1 superseded Install complete
+2 deployed Upgrade complete
+3 deployed Upgrade complete
+
+--- helm-controller log
+2026-12-10T16:09:47.756Z release not installed: no release in storage for object
+2026-12-10T16:09:47.771Z running 'install' action with timeout of 2m0s
+2026-12-10T16:09:53.014Z release in-sync with desired state
+2026-12-10T16:10:01.006Z release locked: release with status 'pending-upgrade'
+2026-12-10T16:10:01.023Z running 'unlock' action with timeout of 2m0s
+2026-12-10T16:10:01.133Z release not managed by controller: release not observed to be made for object
+2026-12-10T16:10:01.167Z running 'upgrade' action with timeout of 2m0s
+2026-12-10T16:10:16.606Z release in-sync with desired state
+2026-12-10T16:11:19.243Z release in-sync with desired state
+
+--- checks
+manual revision 2 unlocked (failed) while the CLI was running: yes
+deployed revisions:      2 (2 3 )
+HelmRelease:             failures=0 upgradeFailures=0 Ready=True/UpgradeSucceeded
+live pod template:       writer=manual readinessDelay=1
+latest revision values:  {"writer":null,"readinessDelay":null}

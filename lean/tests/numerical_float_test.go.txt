@@ -1,0 +1,34 @@
+package policy
+
+import "testing"
+
+// Latest should return the greatest number. These inputs show where the
+// float64 comparison does not.
+func TestNumericalLatest_FloatEdges(t *testing.T) {
+	cases := []struct {
+		name     string
+		versions []string
+		want     string
+	}{
+		// A tag that parses to NaN resets the comparison: every later tag wins.
+		{"NaN in the middle", []string{"2", "NaN", "1"}, "2"},
+		{"NaN last", []string{"1", "2", "nan"}, "2"},
+		// Integers above 2^53 that round to the same float64: the later one wins.
+		{"above 2^53", []string{"9007199254740993", "9007199254740992"}, "9007199254740993"},
+		{"19-digit timestamps", []string{"1700000000000000100", "1700000000000000000"}, "1700000000000000100"},
+	}
+	p, err := NewNumerical(NumericalOrderAsc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range cases {
+		got, err := p.Latest(c.versions)
+		if err != nil {
+			t.Errorf("%s: %v", c.name, err)
+			continue
+		}
+		if got != c.want {
+			t.Errorf("%s: Latest(%q) = %q, want %q", c.name, c.versions, got, c.want)
+		}
+	}
+}

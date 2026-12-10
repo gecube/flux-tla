@@ -1,0 +1,66 @@
+15:59:39 creating kind cluster hcfixterm-b (kubeconfig $WORKDIR/kubeconfig)
+Creating cluster "hcfixterm-b" ...
+ • Ensuring node image (kindest/node:v1.37.0) 🖼️  ...
+ ✓ Ensuring node image (kindest/node:v1.37.0) 🖼️
+ • Preparing nodes 📦   ...
+ ✓ Preparing nodes 📦 
+ • Writing configuration 📜  ...
+ ✓ Writing configuration 📜
+ • Starting control-plane 🕹️  ...
+ ✓ Starting control-plane 🕹️
+ • Installing CNI 🔌  ...
+ ✓ Installing CNI 🔌
+ • Installing StorageClass 💾  ...
+ ✓ Installing StorageClass 💾
+Set kubectl context to "kind-hcfixterm-b"
+You can now use your cluster with:
+
+kubectl cluster-info --context kind-hcfixterm-b --kubeconfig $WORKDIR/kubeconfig
+
+Not sure what to do next? 😅  Check out https://kind.sigs.k8s.io/docs/user/quick-start/
+✚ generating manifests
+✔ manifests build completed
+► installing components in flux-system namespace
+◎ verifying installation
+✔ helm-controller: deployment ready
+✔ source-controller: deployment ready
+✔ install finished
+Image: "helm-controller:fix-interrupted" with ID "sha256:d831ae52a2dce8e3a143ca2c7485be4b266b955b33cb455d0a1b58f7df627511" not yet present on node "hcfixterm-b-control-plane", loading...
+16:00:32 helm-controller image: helm-controller:fix-interrupted
+16:00:46 HelmRelease ready: failures=0 upgradeFailures=0 Ready=True/InstallSucceeded
+16:00:47 start: helm revision 1, failures=0 upgradeFailures=0 Ready=True/InstallSucceeded
+16:00:47 spec changed: image tag does-not-exist (every upgrade fails after 2m)
+16:01:04 attempt 1: revision 2 pending-upgrade, failures=0 upgradeFailures=0 Ready=Unknown/Progressing
+  helm-controller: running 'install' action with timeout of 2m0s
+  helm-controller: release in-sync with desired state
+  helm-controller: release out-of-sync with desired state: release config values changed
+  helm-controller: running 'upgrade' action with timeout of 2m0s
+16:01:05 sent SIGTERM to helm-controller
+16:01:50 attempt 2: revision 4 pending-upgrade, failures=1 upgradeFailures=1 Ready=Unknown/Progressing
+  helm-controller: release is in a failed state
+  helm-controller: running 'rollback' action with timeout of 2m0s
+  helm-controller: release out-of-sync with desired state: release config values changed
+  helm-controller: running 'upgrade' action with timeout of 2m0s
+16:01:50 sent SIGTERM to helm-controller
+16:08:53 no new pending-upgrade after revision 4; stop signalling
+16:08:53 watching until Stalled (max 900s)
+16:08:54 failures=2 upgradeFailures=2 Stalled=True/RetriesExceeded Ready=False/RollbackSucceeded | helm: 4:failed 5:deployed 
+
+--- helm-controller decisions since its last start
+  helm-controller: release is in a failed state
+  helm-controller: running 'rollback' action with timeout of 2m0s
+
+--- helm history (revisions after 1)
+2 failed Upgrade "podinfo" failed: context canceled
+3 superseded Rollback to 1
+4 failed Upgrade "podinfo" failed: context canceled
+5 deployed Rollback to 3
+
+--- checks (retries=1 allows 2 upgrade attempts, then a rollback)
+signal:              TERM x 3
+upgrade attempts:    2
+rollbacks:           2
+HelmRelease:         failures=2 upgradeFailures=2 Stalled=True/RetriesExceeded Ready=False/RollbackSucceeded
+status.history:      5:deployed 4:failed 3:superseded 
+Stalled message:     Failed to upgrade after 2 attempt(s)
+Deployment image:    ghcr.io/stefanprodan/podinfo:7.0.0

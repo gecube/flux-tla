@@ -1,0 +1,13 @@
+Pulled: ghcr.io/stefanprodan/charts/podinfo:7.0.0
+Digest: sha256:775196d6177d75492492af6146b3c34c6d34de730f26365391047ee29294a6bd
+Release "podinfo" has been upgraded. Happy Helming!
+NAME: podinfo
+LAST DEPLOYED: Thu Dec 10 15:16:48 2026
+NAMESPACE: default
+STATUS: deployed
+REVISION: 15
+DESCRIPTION: Upgrade complete
+NOTES:
+1. Get the application URL by running these commands:
+  echo "Visit http://127.0.0.1:8080 to use your application"
+  kubectl -n default port-forward deploy/podinfo 8080:9898
