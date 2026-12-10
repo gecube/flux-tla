@@ -1,6 +1,6 @@
 # helm-controller repros on kind
 
-Two scripts, one per problem. Each creates its own kind cluster with its own
+Three scripts. Each creates its own kind cluster with its own
 kubeconfig, installs source-controller and helm-controller from a pinned Flux
 release, runs the scenario, prints what it checks, and deletes the cluster
 (`KEEP=1` keeps it).
@@ -11,6 +11,7 @@ Requirements: docker, kind, kubectl, the flux CLI, helm v4, jq.
 |---|---|
 | `b-interrupted-upgrade.sh` | An upgrade interrupted by a helm-controller restart is not counted, the history is cleared, and the rollback target is lost |
 | `a-second-writer.sh` | Unlock writes `failed` over a release that a manual `helm upgrade` is still running |
+| `leader-handover.sh` | 2 replicas with leader election: the leader is paused (SIGSTOP) during an upgrade, the other replica takes over, the old leader resumes (SIGCONT) at a chosen point |
 
 Settings, through environment variables:
 
@@ -22,6 +23,8 @@ Settings, through environment variables:
 | `SIGNAL` | `KILL` | b only: `KILL`, `TERM` or `none` |
 | `KILLS` | `3` | b only: how many attempts to interrupt |
 | `KEEP` | `0` | `1` keeps the cluster |
+| `RUNS` | 6 timings | leader-handover only: `after-unlock`, `after-ready`, `after-new-deployed`, each optionally `:change` |
+| `RETRIES` | `1` | leader-handover only: `upgrade.remediation.retries` |
 
 ## Results
 
@@ -51,6 +54,37 @@ times:
   `Ready=True`.
 - The live pod template has `writer=manual` (from revision 2) with a
   readiness delay of 1 (from revision 3).
+
+`leader-handover.sh`: a fresh release per run, readiness `initialDelaySeconds:
+60`, `timeout: 5m`, default leader election (lease taken about 38 s after
+SIGSTOP). The old leader resumes after the new leader unlocked its revision
+(`after-unlock`), when the paused upgrade's `Deployment` is ready
+(`after-ready`), or after the new leader's upgrade is deployed
+(`after-new-deployed`). `:change` also changes the values while the leader is
+paused. Logs: `leader-*.log`.
+
+| helm-controller | retries | Resume point | Runs | Two `deployed` revisions | End |
+|---|---|---|---|---|---|
+| v1.7.3 | 1 | after-unlock (± change) | 2 | 0/2 | Ready, history = [new revision] |
+| v1.7.3 | 1 | after-ready (± change) | 2 | 0/2 | Ready, history = [new revision] |
+| v1.7.3 | 1 | after-new-deployed (± change) | 4 | 4/4 | Ready, history = [new revision] |
+| v1.7.3 | 0 | after-unlock | 1 | 0/1 | Ready, new values applied |
+| fix 6c61b26 | 1 | after-unlock | 1 | 0/1 | Ready after a rollback and a new upgrade, `upgradeFailures=1` |
+| fix 6c61b26 | 1 | after-new-deployed (± change) | 2 | 2/2 | Ready, `upgradeFailures=1` |
+| fix 6c61b26 | 0 | after-unlock | 1 | 0/1 | `Stalled=True/RetriesExceeded`, the new values not applied |
+
+How the second `deployed` revision appears (v1.7.3, run 3 of
+`leader-v1.7.3.log`): the new leader unlocks revision 3, upgrades to 4 and
+supersedes 2. The old leader resumes, its wait ends with `context canceled`,
+and Helm writes revision 3 `failed` and revision 2, its original release, back
+from its in-memory copy as `deployed` (`recordRelease(originalRelease)` in
+`pkg/action/upgrade.go`):
+
+```
+  v2: superseded rv=2570  ->  deployed rv=2584  <- written after SIGCONT
+  v3: failed rv=2531      ->  failed rv=2581    <- written after SIGCONT
+  v4: deployed rv=2571    ->  deployed rv=2571
+```
 
 ## Earlier run
 

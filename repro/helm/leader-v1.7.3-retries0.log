@@ -1,0 +1,84 @@
+18:01:17 creating kind cluster flux-hc-repro-leader (kubeconfig $WORKDIR/kubeconfig)
+Creating cluster "flux-hc-repro-leader" ...
+ • Ensuring node image (kindest/node:v1.37.0) 🖼️  ...
+ ✓ Ensuring node image (kindest/node:v1.37.0) 🖼️
+ • Preparing nodes 📦   ...
+ ✓ Preparing nodes 📦 
+ • Writing configuration 📜  ...
+ ✓ Writing configuration 📜
+ • Starting control-plane 🕹️  ...
+ ✓ Starting control-plane 🕹️
+ • Installing CNI 🔌  ...
+ ✓ Installing CNI 🔌
+ • Installing StorageClass 💾  ...
+ ✓ Installing StorageClass 💾
+Set kubectl context to "kind-flux-hc-repro-leader"
+You can now use your cluster with:
+
+kubectl cluster-info --context kind-flux-hc-repro-leader --kubeconfig $WORKDIR/kubeconfig
+
+Have a nice day! 👋
+✚ generating manifests
+✔ manifests build completed
+► installing components in flux-system namespace
+◎ verifying installation
+✔ helm-controller: deployment ready
+✔ source-controller: deployment ready
+✔ install finished
+18:02:39 helm-controller image: ghcr.io/fluxcd/helm-controller:v1.7.3
+18:02:39 leader election flags: "--enable-leader-election"] 
+
+===== run 1: resume=after-unlock change-during-pause=no
+18:03:04 HelmRelease ready: failures=0 upgradeFailures=0 Ready=True/InstallSucceeded
+18:04:10 release podinfo-r1: 1:superseded 2:deployed , failures=0 upgradeFailures=0 Ready=True/UpgradeSucceeded, leader helm-controller-f8f9d7c78-6qbq9
+18:04:18 SIGSTOP leader helm-controller-f8f9d7c78-6qbq9 (pid 1824) while revision 3 is pending-upgrade
+18:04:18 lease=helm-controller-f8f9d7c78-6qbq9 | failures=0 upgradeFailures=0 Ready=Unknown/Progressing history=[2:deployed 1:superseded ] | helm: 3:pending-upgrade 
+18:05:04 lease=helm-controller-f8f9d7c78-96dg6 | failures=0 upgradeFailures=0 Ready=Unknown/Progressing history=[2:deployed 1:superseded ] | helm: 3:pending-upgrade 
+18:05:04 lease taken by helm-controller-f8f9d7c78-96dg6
+18:05:04 SIGCONT old leader helm-controller-f8f9d7c78-6qbq9
+18:05:05 lease=helm-controller-f8f9d7c78-96dg6 | failures=0 upgradeFailures=0 Ready=Unknown/Progressing history=[] | helm: 3:failed 4:pending-upgrade 
+18:05:16 lease=helm-controller-f8f9d7c78-96dg6 | failures=0 upgradeFailures=0 Ready=True/UpgradeSucceeded history=[4:deployed ] | helm: 3:failed 4:deployed 
+--- helm history of podinfo-r1
+1 superseded Install complete
+2 superseded Upgrade complete
+3 failed Upgrade "podinfo-r1" failed: context canceled
+4 deployed Upgrade complete
+--- release Secrets: version status modifiedAt resourceVersion, before SIGCONT -> at the end
+  v1: superseded 1796925784 rv=957  ->  superseded 1796925784 rv=957
+  v2: deployed 1796925784 rv=958  ->  superseded 1796925784 rv=1149  <- written after SIGCONT
+  v3: failed 1796925784 rv=1113  ->  failed 1796925784 rv=1122  <- written after SIGCONT
+  v4: - - rv=-  ->  deployed 1796925784 rv=1150  <- written after SIGCONT
+--- old leader helm-controller-f8f9d7c78-6qbq9 after SIGCONT (previous container log)
+  2026-12-10T18:05:04.858Z Stopping and waiting for non leader election runnables 
+  2026-12-10T18:05:04.860Z Stopping and waiting for leader election runnables 
+  2026-12-10T18:05:04.861Z Stopping and waiting for warmup runnables 
+  2026-12-10T18:05:04.868Z Shutdown signal received, waiting for all workers to finish 
+  2026-12-10T18:05:14.888Z failed to wait for object to sync in-cache after patching context deadline exceeded
+  2026-12-10T18:05:14.888Z Reconciler error context canceled
+  2026-12-10T18:05:14.888Z All workers finished 
+  2026-12-10T18:05:14.888Z Stopping and waiting for caches 
+  2026-12-10T18:05:14.889Z Stopping and waiting for webhooks 
+  2026-12-10T18:05:14.889Z Stopping and waiting for HTTP servers 
+  2026-12-10T18:05:14.889Z Shutting down metrics server with timeout of 1 minute 
+  2026-12-10T18:05:14.889Z shutting down server 
+  2026-12-10T18:05:14.889Z Wait completed, proceeding to shutdown the manager 
+  2026-12-10T18:05:14.889Z Failed to renew lease context canceled
+--- new leader helm-controller-f8f9d7c78-96dg6
+  2026-12-10T18:05:04.220Z release locked: release with status 'pending-upgrade'
+  2026-12-10T18:05:04.240Z running 'unlock' action with timeout of 5m0s
+  2026-12-10T18:05:04.422Z release not managed by controller: release not observed to be made for object
+  2026-12-10T18:05:04.435Z running 'upgrade' action with timeout of 5m0s
+  2026-12-10T18:05:14.730Z release in-sync with desired state
+  2026-12-10T18:06:15.038Z release in-sync with desired state
+  2026-12-10T18:07:15.876Z release in-sync with desired state
+--- checks
+deployed revisions:        1 (4 )
+revisions in this run:     2 (3:failed 4:deployed )
+written by the old leader after SIGCONT ('context canceled'): 1
+superseded before SIGCONT, deployed at the end: none
+live pod template rev:     run1-a; latest deployed revision values rev: run1-a; desired rev: run1-a
+HelmRelease:               failures=0 upgradeFailures=0 Ready=True/UpgradeSucceeded history=[4:deployed ]
+
+===== summary
+run 1 after-unlock: deployed=1 (4 ) rewritten-as-deployed=none revisions=2 live=run1-a latest=run1-a | failures=0 upgradeFailures=0 Ready=True/UpgradeSucceeded history=[4:deployed ]
+exit=0
