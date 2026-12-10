@@ -1,0 +1,18 @@
+    deps_test.go:232: control (B idle): A DependencyNotReady=false
+    deps_test.go:274: run  0: B Unknown after 17ms, B Ready=True 310ms later; A DependencyNotReady=true, A back to Ready after 30.058s
+    deps_test.go:274: run  1: B Unknown after 18ms, B Ready=True 296ms later; A DependencyNotReady=true, A back to Ready after 30.071s
+    deps_test.go:274: run  2: B Unknown after 18ms, B Ready=True 374ms later; A DependencyNotReady=true, A back to Ready after 30.058s
+    deps_test.go:274: run  3: B Unknown after 22ms, B Ready=True 286ms later; A DependencyNotReady=true, A back to Ready after 30.04s
+    deps_test.go:274: run  4: B Unknown after 16ms, B Ready=True 284ms later; A DependencyNotReady=true, A back to Ready after 30.091s
+    deps_test.go:274: run  5: B Unknown after 19ms, B Ready=True 312ms later; A DependencyNotReady=true, A back to Ready after 30.042s
+    deps_test.go:274: run  6: B Unknown after 26ms, B Ready=True 284ms later; A DependencyNotReady=true, A back to Ready after 30.055s
+    deps_test.go:274: run  7: B Unknown after 17ms, B Ready=True 282ms later; A DependencyNotReady=true, A back to Ready after 30.055s
+    deps_test.go:274: run  8: B Unknown after 17ms, B Ready=True 288ms later; A DependencyNotReady=true, A back to Ready after 30.041s
+    deps_test.go:274: run  9: B Unknown after 17ms, B Ready=True 289ms later; A DependencyNotReady=true, A back to Ready after 30.038s
+    deps_test.go:288: event: type=Normal reason=DependencyNotReady message="Dependencies do not meet ready condition, retrying in 30s"
+    deps_test.go:292: SUMMARY objects=400 runs=10 A_DependencyNotReady=10 B_reconcile=[309.718167ms 295.907334ms 374.091375ms 285.518083ms 283.859458ms 311.604292ms 284.121166ms 281.564125ms 288.445417ms 289.275792ms] A_not_ready_for=[30.05762425s 30.0712675s 30.058381333s 30.040428917s 30.090828708s 30.041768334s 30.054695833s 30.05539425s 30.041287375s 30.03758825s] events_for_A=11 control=false
+--- PASS: TestDependentDuringDependencyIntervalRun (336.21s)
+PASS
+ok  	github.com/fluxcd/kustomize-controller/internal/depsrepro	341.868s
+
+[exited with code 0]

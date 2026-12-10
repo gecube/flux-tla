@@ -113,6 +113,10 @@ left are proved by hand in `lean/Verify/Proofs/Inventory.lean`.
 
 ## Real finding: Numerical.Latest compares float64
 
+The open fluxcd/image-reflector-controller#971 fixes this: with it, the
+precision cases below pass and `NaN` is rejected like any other non-numeric
+tag (checked on its head, and on v1.3.1 without it).
+
 The contract "the result is the greatest number" (ASC) is false for the
 real function. `go test -run TestNumericalLatest_FloatEdges` against
 image-reflector-controller `8512927` (the test is in
