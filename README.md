@@ -8,7 +8,7 @@ pays off is still to be decided.
 
 It follows [argoproj/argo-cd#31585](https://github.com/argoproj/argo-cd/issues/31585)
 and [Formal verification of Go using TLA+ and Lean 4](https://www.alexecollins.com/formal-verification-of-go-using-tla-and-lean-4/).
-Tracking issue: UMBRELLA_URL.
+Tracking issue: [fluxcd/flux2#6261](https://github.com/fluxcd/flux2/issues/6261).
 
 TLA+ models of kustomize-controller, checked with TLC:
 
